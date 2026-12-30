@@ -130,21 +130,38 @@ static void drive_phase(ChiakiSession *s, double duration_sec, uint8_t gas, int1
     send_state(s, &st);
 }
 
-static void post_race_retry(ChiakiSession *s) {
-    fprintf(stdout, "[vpad] POST-RACE proven 14/14 sequence: 4 CROSS -> CIRCLE -> CROSS (7.5s) -> RIGHT x1 -> Retry\n");
+static int current_local_yday(void) {
+    time_t now = time(NULL);
+    struct tm lt;
+    localtime_r(&now, &lt);
+    return lt.tm_year * 1000 + lt.tm_yday;
+}
+
+static void post_race_retry(ChiakiSession *s, int *last_ticket_day) {
+    int today = current_local_yday();
+    bool expect_daily_ticket = (*last_ticket_day != today);
+    if (expect_daily_ticket) {
+        fprintf(stdout, "[vpad] POST-RACE new calendar day detected -> extra CROSS for Daily Marathon Roulette Ticket\n");
+        *last_ticket_day = today;
+    } else {
+        fprintf(stdout, "[vpad] POST-RACE standard sequence (4 CROSS -> CIRCLE -> Exit Replay -> Retry)\n");
+    }
     fflush(stdout);
-    // Proven 14/14 consecutive races: 4 CROSS taps clear Finish -> Standings -> Prize/CRB -> 獎勵 -> Auto-Replay
+    // 1. Finish -> Standings -> Prize/CRB -> 獎勵 -> Auto-Replay (4 CROSS; +1 CROSS on first finish after midnight)
     tap_button(s, CHIAKI_CONTROLLER_BUTTON_CROSS, 220, 5000);
     tap_button(s, CHIAKI_CONTROLLER_BUTTON_CROSS, 220, 6500);
     tap_button(s, CHIAKI_CONTROLLER_BUTTON_CROSS, 220, 6500);
+    if (expect_daily_ticket) {
+        tap_button(s, CHIAKI_CONTROLLER_BUTTON_CROSS, 220, 5500);
+    }
     tap_button(s, CHIAKI_CONTROLLER_BUTTON_CROSS, 220, 5000);
-    // In Auto-Replay: CIRCLE highlights 離開, CROSS exits Replay -> wait 7.5s for [重播, 重試, 離開]
+    // 2. In Auto-Replay: CIRCLE highlights 離開, CROSS exits Replay -> wait 7.5s for [重播, 重試, 離開]
     tap_button(s, CHIAKI_CONTROLLER_BUTTON_MOON, 220, 1500);
     tap_button(s, CHIAKI_CONTROLLER_BUTTON_CROSS, 240, 7500);
-    // On [重播, 重試, 離開] (default cursor = 重播): RIGHT x1 -> 重試, CROSS -> starts next race!
+    // 3. On [重播, 重試, 離開] (default cursor = 重播): RIGHT x1 -> 重試, CROSS -> starts next race!
     tap_button(s, CHIAKI_CONTROLLER_BUTTON_DPAD_RIGHT, 240, 1000);
     tap_button(s, CHIAKI_CONTROLLER_BUTTON_CROSS, 240, 6000);
-    // Safety fallback: if somehow on Pre-race (cursor = 開始), wake/click 開始 (harmless during rolling start)
+    // 4. Safety fallback: if somehow on Pre-race (cursor = 開始), wake/click 開始 (harmless during rolling start)
     tap_button(s, CHIAKI_CONTROLLER_BUTTON_CROSS, 220, 1500);
 }
 
@@ -155,6 +172,7 @@ int main(int argc, char **argv) {
     double steer = 0.18;
     int gas_int = 255;
     bool start_race = false;
+    bool need_daily_ticket = false;
     bool no_av = false;
     bool verbose = false;
 
@@ -165,6 +183,7 @@ int main(int argc, char **argv) {
         else if (strcmp(argv[i], "--steer") == 0 && i + 1 < argc) steer = atof(argv[++i]);
         else if (strcmp(argv[i], "--gas") == 0 && i + 1 < argc) gas_int = atoi(argv[++i]);
         else if (strcmp(argv[i], "--start-race") == 0) start_race = true;
+        else if (strcmp(argv[i], "--need-daily-ticket") == 0) need_daily_ticket = true;
         else if (strcmp(argv[i], "--no-av") == 0) no_av = true;
         else if (strcmp(argv[i], "--verbose") == 0) verbose = true;
         else {
@@ -305,12 +324,13 @@ int main(int argc, char **argv) {
             tap_button(&session, CHIAKI_CONTROLLER_BUTTON_CROSS, 220, 1200);
             tap_button(&session, CHIAKI_CONTROLLER_BUTTON_CROSS, 220, 500);
         }
+        int last_ticket_day = need_daily_ticket ? -1 : current_local_yday();
         while (!g_stop && !g_quit) {
             fprintf(stdout, "[vpad] === Cycle #%d ===\n", cycle);
             fflush(stdout);
             drive_phase(&session, race_sec, gas, left_x);
             if (g_stop || g_quit) break;
-            post_race_retry(&session);
+            post_race_retry(&session, &last_ticket_day);
             cycle++;
         }
     }

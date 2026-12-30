@@ -56,6 +56,11 @@ def main() -> int:
     parser.add_argument("--gas", type=int, default=255, help="Analog R2 (0..255)")
     parser.add_argument("--start-race", action="store_true")
     parser.add_argument(
+        "--need-daily-ticket",
+        action="store_true",
+        help="Add +1 CROSS on Cycle #1 post-race if today's Daily Marathon ticket hasn't been claimed yet",
+    )
+    parser.add_argument(
         "--no-av", action="store_true", help="Disable both audio and video"
     )
     parser.add_argument("--verbose", action="store_true")
@@ -101,6 +106,8 @@ def main() -> int:
     ]
     if args.start_race:
         cmd.append("--start-race")
+    if args.need_daily_ticket:
+        cmd.append("--need-daily-ticket")
     if args.no_av:
         cmd.append("--no-av")
     if args.verbose:
