@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.gt7afk.vpad</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/bin/python3</string>
+        <string>-u</string>
+        <string>/path/to/gt7-daytona-vpad/gt7_vpad.py</string>
+        <string>--host</string>
+        <string>192.168.x.x</string>
+        <string>--loop</string>
+        <string>--race-sec</string>
+        <string>2030</string>
+        <string>--steer</string>
+        <string>0.08</string>
+        <string>--start-race</string>
+        <string>--no-av</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>/path/to/gt7-daytona-vpad</string>
+    <key>KeepAlive</key>
+    <dict>
+        <key>SuccessfulExit</key>
+        <false/>
+    </dict>
+    <key>ThrottleInterval</key>
+    <integer>15</integer>
+    <key>StandardOutPath</key>
+    <string>/path/to/gt7-daytona-vpad/gt7_vpad.log</string>
+    <key>StandardErrorPath</key>
+    <string>/path/to/gt7-daytona-vpad/gt7_vpad.log</string>
+    <key>ProcessType</key>
+    <string>Background</string>
+</dict>
+</plist>

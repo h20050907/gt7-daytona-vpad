@@ -1,0 +1,8 @@
+chiaki-ng-src/
+chiaki-build/
+.venv/
+vpad/gt7_vpad
+*.log
+*.plist
+__pycache__/
+.DS_Store
